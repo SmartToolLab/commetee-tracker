@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Committee Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body class="bg-gray-100 p-4 md:p-10 font-sans">
+
+    <div class="max-w-6xl mx-auto bg-white p-6 rounded-lg shadow-lg" id="content-to-export">
+        <div class="flex justify-between items-center mb-8">
+            <div class="text-center flex-1">
+                <h1 class="text-3xl font-bold text-gray-800">Committee July 2026-2027</h1>
+                <p class="text-lg text-gray-600 mt-2">10K/Month for 1 Lac</p>
+            </div>
+            <button onclick="downloadPDF()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-bold shadow-md transition-all">
+                Download PDF
+            </button>
+        </div>
+
+        <div class="overflow-x-auto border rounded-lg shadow-sm">
+            <table class="w-full border-collapse text-sm">
+                <thead>
+                    <tr class="bg-gray-800 text-white">
+                        <th class="p-3 border">S#</th>
+                        <th class="p-3 border">Member Name</th>
+                        <th class="p-3 border">Payout Month</th>
+                        <th class="p-3 border">10-Jul</th>
+                        <th class="p-3 border">10-Aug</th>
+                        <th class="p-3 border">10-Sep</th>
+                        <th class="p-3 border">10-Oct</th>
+                        <th class="p-3 border">10-Nov</th>
+                        <th class="p-3 border">10-Dec</th>
+                        <th class="p-3 border">10-Jan</th>
+                        <th class="p-3 border">10-Feb</th>
+                        <th class="p-3 border">10-Mar</th>
+                        <th class="p-3 border">10-Apr</th>
+                    </tr>
+                </thead>
+                <tbody id="ledger-body">
+                </tbody>
+            </table>
+        </div>
+        <p class="text-sm text-gray-500 mt-4 italic">* Click on payment cells to toggle status (Paid/Unpaid)</p>
+    </div>
+
+    <script>
+        const months = ["10-Jul", "10-Aug", "10-Sep", "10-Oct", "10-Nov", "10-Dec", "10-Jan", "10-Feb", "10-Mar", "10-Apr"];
+        
+        let members = JSON.parse(localStorage.getItem('bcLedgerData')) || Array.from({length: 10}, (_, i) => ({
+            id: i + 1,
+            name: "Member " + (i + 1),
+            payoutMonth: "",
+            payments: {}
+        }));
+
+        function saveData() {
+            localStorage.setItem('bcLedgerData', JSON.stringify(members));
+        }
+
+        function updateMember(index, field, value) {
+            members[index][field] = value;
+            saveData();
+        }
+
+        function togglePayment(memberIndex, month) {
+            members[memberIndex].payments[month] = !members[memberIndex].payments[month];
+            saveData();
+            render();
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('content-to-export');
+            const opt = {
+                margin: 0.5,
+                filename: 'Committee_Ledger_July_2026.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        function render() {
+            const tbody = document.getElementById('ledger-body');
+            tbody.innerHTML = members.map((member, index) => `
+                <tr class="hover:bg-gray-50 transition-colors">
+                    <td class="p-2 border text-center font-bold">${member.id}</td>
+                    <td class="p-2 border">
+                        <input type="text" value="${member.name}" onchange="updateMember(${index}, 'name', this.value)" class="w-full bg-transparent p-1 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded">
+                    </td>
+                    <td class="p-2 border">
+                        <input type="text" value="${member.payoutMonth}" onchange="updateMember(${index}, 'payoutMonth', this.value)" class="w-full bg-transparent p-1 focus:outline-none focus:ring-1 focus:ring-blue-500 rounded">
+                    </td>
+                    ${months.map(month => `
+                        <td class="p-2 border text-center cursor-pointer transition-all ${member.payments[month] ? 'bg-green-100 hover:bg-green-200' : 'bg-red-50 hover:bg-red-100'}" onclick="togglePayment(${index}, '${month}')">
+                            <span class="text-xs font-bold ${member.payments[month] ? 'text-green-800' : 'text-red-800'}">
+                                ${member.payments[month] ? '✓' : '✗'}
+                            </span>
+                        </td>
+                    `).join('')}
+                </tr>
+            `).join('');
+        }
+
+        render();
+    </script>
+</body>
+</html>
